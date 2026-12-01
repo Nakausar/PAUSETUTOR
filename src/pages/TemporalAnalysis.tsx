@@ -285,33 +285,6 @@ function OverviewTab({ scoped, computed, onGoTo, rawTransitions, setRawTransitio
         <button onClick={() => onGoTo('pathways')} className="text-sm text-blue-600 hover:text-blue-800 underline">Explore learning pathways →</button>
         <button onClick={() => onGoTo('networks')} className="text-sm text-blue-600 hover:text-blue-800 underline">Open network visualisations →</button>
       </div>
-      <Section title="Frequent learning sequences" subtitle="Descriptive n-gram counts over session pathways. No statistical significance is asserted.">
-        {computed.patterns.length === 0 ? <EmptyState>No sequences reach the minimum frequency with the current filters.</EmptyState> : (
-          <table className="text-xs w-full max-w-3xl">
-            <thead className="text-slate-500"><tr><Th>Sequence</Th><Th right>Count</Th><Th right>Students</Th><Th right>Sessions</Th></tr></thead>
-            <tbody>
-              {computed.patterns.slice(0, 10).map((p) => (
-                <tr key={p.sequence}><td className="py-1.5 px-2 text-slate-700">{p.sequence}</td><td className="py-1.5 px-2 text-right font-mono">{p.count}</td><td className="py-1.5 px-2 text-right font-mono">{p.participants}</td><td className="py-1.5 px-2 text-right font-mono">{p.sessions}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Section>
-      <Section title="Research data exports" subtitle={`CSV exports matching the current filters. Analysis version ${ANALYSIS_VERSION}; exported ${new Date().toISOString().slice(0, 10)}.`}>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <ExportCard label="Raw event records" desc="Timestamped events with stable ids, participant, task, session, phase and type" onClick={() => exportAsCSV(scoped.events.map(toRawEventRow), 'temporal_raw_events')} />
-          <ExportCard label="Learning sequences" desc="Ordered phase steps per session with event counts and spans (raw labels, incl. archived Edit)" onClick={() => exportAsCSV(exportSequences(scoped, computed.eventsBySession), 'temporal_learning_sequences')} />
-          <ExportCard label="AI option selections" desc="Every AI request with option id, label, timestamps and scrutiny linkage" onClick={() => exportAsCSV(exportAiSelections(scoped), 'temporal_ai_option_selections')} />
-          <ExportCard label="Phase transition frequencies (five-phase)" desc="from → to counts and row probabilities in the derived five-phase view (Edit folded into Scrutinise, completion excluded)" onClick={() => { const t = computed.transitions; exportAsCSV(t.phases.flatMap((a, i) => t.phases.map((b, j) => ({ from_phase: a, to_phase: b, count: t.counts[i][j], row_probability: t.probabilities[i][j].toFixed(4) }))).filter((r: { count: number }) => r.count > 0), 'temporal_phase_transitions'); }} />
-          <ExportCard label="Phase transitions (historical raw)" desc="Original event labels including archived Edit and Completed — for research inspection of six-phase history" onClick={() => { const t = computed.rawTransitionMatrix; exportAsCSV(t.phases.flatMap((a, i) => t.phases.map((b, j) => ({ from_phase: a, to_phase: b, count: t.counts[i][j], row_probability: t.probabilities[i][j].toFixed(4) }))).filter((r: { count: number }) => r.count > 0), 'temporal_phase_transitions_raw'); }} />
-          <ExportCard label="Excluded duplicate events (audit)" desc="Every event id excluded from the derived analytical dataset, with the applied rule version" onClick={() => { exportAsCSV(excludedEventIds.map((id) => ({ event_id: id, rule: 'identical payload within 5s or same type+description within 2s', analysis_version: ANALYSIS_VERSION })), 'temporal_excluded_events'); }} />
-          <ExportCard label="Temporal duration metrics" desc="Observed vs estimated active time per session and phase" onClick={() => exportAsCSV(exportDurations(scoped.sessions, computed.durations), 'temporal_durations')} />
-          <ExportCard label="Frequent sequence counts" desc="Discovered n-grams with frequency controls applied" onClick={() => exportAsCSV(computed.patterns.map((p) => ({ sequence: p.sequence, length: p.length, count: p.count, participants: p.participants, sessions: p.sessions })), 'temporal_sequence_patterns')} />
-          <ExportCard label="Participant temporal summaries" desc="Per participant: sessions, AI requests, scrutiny cycles, observed and active time" onClick={() => exportAsCSV(exportParticipantSummaries(scoped, computed), 'temporal_participant_summaries')} />
-          <ExportCard label="Grades linked to temporal metrics" desc="Approved marks joined with temporal intervals per session" onClick={() => exportAsCSV(exportGradesLinked(scoped, computed), 'temporal_grades_linked')} />
-        </div>
-        <p className="text-[11px] text-slate-400 mt-3">Data dictionary — event rows: id, participant_id, task_id, session_id, timestamp, pause_phase (raw label, incl. historical 'edit'), event_type, description; sequence rows: session_id, participant_id, step_index, phase, step_start, step_end, event_count; AI rows: interaction id, category (option id), option_label, prompt, created_at, scrutinised, seconds_to_scrutiny; duration rows: session_id, phase, observed_ms, active_ms (gaps &gt; {GAP_CAP_MINUTES} min capped at {GAP_CAP_MINUTES} min — documented analytical assumption); participant rows: participant_id, session_count, ai_requests, scrutiny_cycles, observed_ms, active_ms; grade rows: session_id, participant_id, approved_mark, band, ai_request_count, scrutiny_cycles, minutes_to_first_ai. Duplicate suppression (≤ 2 s, same type + description) applies to analysis only; raw exports keep every stored record. Historical compatibility: the archived 'edit' phase is kept as a separate label in all outputs, never merged into 'scrutinise'.</p>
-      </Section>
     </div>
   );
 }
