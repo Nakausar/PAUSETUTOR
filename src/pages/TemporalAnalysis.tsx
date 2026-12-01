@@ -277,51 +277,7 @@ function OverviewTab({ scoped, computed, onGoTo, rawTransitions, setRawTransitio
         <MetricCard label="Recorded events" value={String(scoped.events.length)} />
         <MetricCard label="AI requests" value={String(scoped.interactions.length)} />
       </div>
-      <div className="grid lg:grid-cols-2 gap-4">
-        <Section title="Recorded learning activities" subtitle="Counts of each activity type across all events in scope.">
-          {activityData.length === 0 ? <EmptyState>No recorded activities in scope.</EmptyState> : (
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={activityData} layout="vertical" margin={{ left: 10, right: 20, top: 4, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 11, fill: '#64748b' }} allowDecimals={false} />
-                  <YAxis type="category" dataKey="name" width={130} tick={{ fontSize: 11, fill: '#334155' }} />
-                  <ReTooltip wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="count" fill="#2563eb" radius={[0, 4, 4, 0]} barSize={16} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Section>
-        <Section
-          title="Most frequent phase transitions"
-          subtitle={rawTransitions
-            ? 'Historical raw view: original event labels including archived Edit and Completed, reconstructed from the same timestamped events.'
-            : 'Five-phase PAUSE framework: historical Edit folded into Scrutinise, consecutive identical phases collapsed, completion tracked as session status. Reconstructed from timestamped events.'}
-          actions={
-            <label className="flex items-center gap-1.5 text-xs text-slate-500 shrink-0">
-              <input type="checkbox" checked={rawTransitions} onChange={(e) => setRawTransitions(e.target.checked)} className="rounded" />
-              Historical raw transitions
-            </label>
-          }
-        >
-          {topTransitions.length === 0 ? <EmptyState>No phase transitions recorded in scope.</EmptyState> : (
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={topTransitions} layout="vertical" margin={{ left: 10, right: 20, top: 4, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 11, fill: '#64748b' }} allowDecimals={false} />
-                  <YAxis type="category" dataKey="label" width={190} tick={{ fontSize: 11, fill: '#334155' }} />
-                  <ReTooltip wrapperStyle={{ fontSize: 12 }} />
-                  <Bar dataKey="count" radius={[0, 4, 4, 0]} barSize={16}>
-                    {topTransitions.map((t, i) => <Bar key={i} dataKey="count" fill={t.color} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </Section>
-      </div>
+     
       {!rawTransitions && computed.rawTransitionMatrix.counts.some((row) => row.some((c) => c > 0)) && (
         <p className="text-[11px] text-slate-400 -mt-2">Historical archived Edit events ({computed.rawTransitionMatrix.phases.includes('edit') ? 'present' : 'none'}) remain visible in raw exports and the historical raw view; they are folded into Scrutinise in this five-phase summary.</p>
       )}
