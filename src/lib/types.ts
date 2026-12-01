@@ -339,6 +339,11 @@ export interface Assessment {
   metacog_monitoring: MetacognitiveRating | null;
   metacog_scrutiny: MetacognitiveRating | null;
   metacog_evaluation: MetacognitiveRating | null;
+  /** Researcher's written comment per metacognitive category, shown to the student once approved. */
+  metacog_planning_feedback: string | null;
+  metacog_monitoring_feedback: string | null;
+  metacog_scrutiny_feedback: string | null;
+  metacog_evaluation_feedback: string | null;
   evidence_refs: Record<string, unknown>;
   approved_at: string | null;
   approved_by: string | null;

@@ -44,6 +44,7 @@ export default function SessionAssessment() {
   const [rubric, setRubric] = useState({ correctness: '', approach: '', quality: '', testing: '' });
   const [feedback, setFeedback] = useState('');
   const [ratings, setRatings] = useState<Record<string, MetacognitiveRating | null>>({ planning: null, monitoring: null, scrutiny: null, evaluation: null });
+  const [metaComments, setMetaComments] = useState<Record<string, string>>({ planning: '', monitoring: '', scrutiny: '', evaluation: '' });
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -98,6 +99,12 @@ export default function SessionAssessment() {
         monitoring: a.metacog_monitoring ?? a.ai_suggested_monitoring ?? null,
         scrutiny: a.metacog_scrutiny ?? a.ai_suggested_scrutiny ?? null,
         evaluation: a.metacog_evaluation ?? a.ai_suggested_evaluation ?? null,
+      });
+      setMetaComments({
+        planning: a.metacog_planning_feedback ?? '',
+        monitoring: a.metacog_monitoring_feedback ?? '',
+        scrutiny: a.metacog_scrutiny_feedback ?? '',
+        evaluation: a.metacog_evaluation_feedback ?? '',
       });
     }
     setLoading(false);
@@ -260,6 +267,10 @@ export default function SessionAssessment() {
       metacog_monitoring: ratings.monitoring,
       metacog_scrutiny: ratings.scrutiny,
       metacog_evaluation: ratings.evaluation,
+      metacog_planning_feedback: metaComments.planning.trim() || null,
+      metacog_monitoring_feedback: metaComments.monitoring.trim() || null,
+      metacog_scrutiny_feedback: metaComments.scrutiny.trim() || null,
+      metacog_evaluation_feedback: metaComments.evaluation.trim() || null,
     };
     const { error: upsertError } = await supabase.from('assessments').upsert(payload, { onConflict: 'session_id' });
     if (upsertError) { setError('Failed to save the draft. Please try again.'); setSaving(false); return; }
@@ -294,6 +305,10 @@ export default function SessionAssessment() {
       metacog_monitoring: ratings.monitoring,
       metacog_scrutiny: ratings.scrutiny,
       metacog_evaluation: ratings.evaluation,
+      metacog_planning_feedback: metaComments.planning.trim() || null,
+      metacog_monitoring_feedback: metaComments.monitoring.trim() || null,
+      metacog_scrutiny_feedback: metaComments.scrutiny.trim() || null,
+      metacog_evaluation_feedback: metaComments.evaluation.trim() || null,
       approved_at: new Date().toISOString(),
       approved_by: profile?.id ?? null,
     };
@@ -449,7 +464,7 @@ export default function SessionAssessment() {
 
       <div className="bg-white border border-slate-200 rounded-xl p-5 mb-5">
         <h2 className="font-semibold text-slate-900 mb-1 flex items-center gap-2"><Brain className="w-4 h-4 text-slate-400" /> Metacognitive assessment</h2>
-        <p className="text-xs text-slate-500 mb-4">Qualitative ratings only. No written comments are shown to the student.</p>
+        <p className="text-xs text-slate-500 mb-4">Qualitative ratings, never numbers. The optional comment under each rating is shown to the student once approved.</p>
         <div className="space-y-4">
           {RATING_CATEGORIES.map(({ key, label, helper }) => (
             <div key={key}>
@@ -464,6 +479,14 @@ export default function SessionAssessment() {
                   </button>
                 ))}
               </div>
+              <textarea
+                aria-label={`Feedback for ${label}`}
+                value={metaComments[key] ?? ''}
+                onChange={(e) => setMetaComments((prev) => ({ ...prev, [key]: e.target.value }))}
+                rows={2}
+                className="mt-2 w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"
+                placeholder="Optional: what the student did and one thing to do differently next time"
+              />
             </div>
           ))}
         </div>

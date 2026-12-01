@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, ClipboardCheck, ClipboardList, Inbox, Lock, Play, ChevronRight, Award, Clock, FileCode } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, ClipboardList, Inbox, Lock, Play, ChevronRight, Award, Clock, FileCode, Bot, Brain, Sparkles } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import PhaseProgress from '@/components/PhaseProgress';
 import { PHASE_LABELS } from '@/lib/constants';
 import type { Assessment, Session, Task, TaskAssignment, PausePhase } from '@/lib/types';
 import { loadSurveyStatus, type SurveyStatus } from '@/lib/surveyGate';
+import { loadAiUse, type AiUseSummary } from '@/lib/learningFeedback';
+import { AiUseCard, MetacognitiveFeedback } from '@/components/LearningFeedback';
 
 interface DashboardTask {
   session: Session | null;
@@ -19,6 +21,7 @@ export default function StudentDashboard() {
   const [tasks, setTasks] = useState<DashboardTask[]>([]);
   const [assessments, setAssessments] = useState<Map<string, Assessment>>(new Map());
   const [surveyStatus, setSurveyStatus] = useState<SurveyStatus>({ pending: [], blocking: [] });
+  const [aiUse, setAiUse] = useState<Map<string, AiUseSummary>>(new Map());
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -45,6 +48,9 @@ export default function StudentDashboard() {
 
     const assessmentMap = new Map<string, Assessment>();
     (approvedAssessments.data ?? []).forEach((a) => assessmentMap.set(a.session_id, a as Assessment));
+
+    const completedSessionIds = dashboardTasks.filter((t) => t.session?.status === 'completed').map((t) => t.session!.id);
+    setAiUse(await loadAiUse(completedSessionIds));
 
     setTasks(dashboardTasks);
     setAssessments(assessmentMap);
@@ -127,6 +133,42 @@ export default function StudentDashboard() {
                     <ClipboardCheck className="w-3.5 h-3.5" /> View full results
                   </Link>
                 </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* My learning: metacognitive feedback and AI use per completed task */}
+      {completed.length > 0 && (
+        <section aria-labelledby="learning-heading" className="bg-white rounded-xl border border-slate-200 p-5">
+          <h2 id="learning-heading" className="text-base font-bold text-navy-900 flex items-center gap-2"><Sparkles className="w-4 h-4 text-blue-600" /> My learning</h2>
+          <p className="text-sm text-slate-500 mt-0.5 mb-4">How you approached each task: feedback on your thinking from your instructor, and how you used AI.</p>
+          <div className="space-y-3">
+            {completed.map(({ task, session }, i) => {
+              const a = assessments.get(session!.id);
+              return (
+                <details key={session!.id} open={i === 0} className="group border border-slate-100 rounded-lg">
+                  <summary className="cursor-pointer list-none flex items-center justify-between gap-3 px-4 py-3">
+                    <span className="font-semibold text-navy-900 truncate">{task.title}</span>
+                    <span className="flex items-center gap-2 shrink-0">
+                      <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${a ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>{a ? 'Feedback available' : 'Feedback coming soon'}</span>
+                      <ChevronRight className="w-4 h-4 text-slate-400 transition-transform group-open:rotate-90" aria-hidden="true" />
+                    </span>
+                  </summary>
+                  <div className="grid md:grid-cols-2 gap-4 px-4 pb-4">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-800 mb-2 flex items-center gap-1.5"><Brain className="w-4 h-4 text-slate-400" /> Feedback on my thinking</h3>
+                      {a
+                        ? <MetacognitiveFeedback assessment={a} />
+                        : <p className="text-sm text-slate-500">Your instructor hasn't published feedback for this task yet.</p>}
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-800 mb-2 flex items-center gap-1.5"><Bot className="w-4 h-4 text-slate-400" /> How I used AI</h3>
+                      <AiUseCard summary={aiUse.get(session!.id)} aiAllowed={task.ai_allowed !== false} />
+                    </div>
+                  </div>
+                </details>
               );
             })}
           </div>
