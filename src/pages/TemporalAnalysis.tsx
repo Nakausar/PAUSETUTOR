@@ -300,9 +300,9 @@ function PathwaysTab({ scoped, computed, tasks, selectedSession, setSelectedSess
   const pageSessions = scoped.sessions.slice(page * PATHWAYS_PAGE_SIZE, (page + 1) * PATHWAYS_PAGE_SIZE);
 
   return (
-    <Section title="Learning Pathways" subtitle="One compact row per session. Repeated consecutive phase visits collapse into a single badge with a repeat count; legitimate revisits remain visible. Archived Edit events appear inside their historical context. Click Expand Details for full event-level data.">
+    <Section title="Learning Pathways" subtitle="One compact row per session. Repeated consecutive phase visits collapse into a single badge with a repeat count; legitimate revisits remain visible. Click Expand Details for full event-level data.">
       <div className="flex flex-wrap gap-3 mb-3">
-        {['plan', 'attempt', 'use_ai', 'scrutinise', 'evaluate', 'edit'].map((p) => (
+        {['plan', 'attempt', 'use_ai', 'scrutinise', 'evaluate'].map((p) => (
           <span key={p} className="flex items-center gap-1.5 text-xs text-slate-600"><span className="w-3 h-3 rounded" style={{ backgroundColor: PHASE_COLORS[p] }} />{PHASE_DISPLAY[p]}</span>
         ))}
       </div>
