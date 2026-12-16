@@ -135,6 +135,8 @@ export interface Task {
   test_cases: TestCase[];
   /** False for tasks completed without the AI tutor (Plan → Attempt → Evaluate). */
   ai_allowed?: boolean;
+  /** Textbook sections (curriculum_sections.id) the AI tutor may teach from for this task. */
+  curriculum_section_ids?: string[];
   concept_tags: string;
   created_by: string | null;
   created_at: string;

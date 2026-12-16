@@ -29,7 +29,7 @@ PAUSE does **not** record keystrokes individually, screen contents outside the P
 
 ## Where data is processed
 * **Supabase** (database and sign-in): region chosen at project creation; use an EU region.
-* **OpenAI** (AI tutor and draft assessments): receives the task, plan, code, error and question for each AI request. Check the current OpenAI data-processing terms for retention.
+* **OpenAI** (AI tutor and draft assessments): receives the task, plan, code, error and question for each AI request (plus textbook excerpts when Course material is on; these contain no participant data). Check the current OpenAI data-processing terms for retention.
 * **Student code runs in the participant's own browser**; it is not sent to a code-execution service, except as a fallback if the browser cannot load Python (then the `run-python` function sends it to the public Judge0 service). Set `VITE_CODE_RUNNER=browser-only` to switch the fallback off.
 
 ## Example wording for a consent form

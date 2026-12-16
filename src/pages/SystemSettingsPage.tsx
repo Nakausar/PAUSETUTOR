@@ -10,7 +10,14 @@ interface SettingsForm {
   solution_min_minutes: number;
   solution_requires_reason: boolean;
   max_followups: number;
+  curriculum_mode: 'off' | 'task' | 'task_and_search';
 }
+
+const CURRICULUM_MODES: { key: SettingsForm['curriculum_mode']; label: string; help: string }[] = [
+  { key: 'off', label: 'Off', help: 'The tutor does not use the textbook (as before).' },
+  { key: 'task', label: 'Task sections only (recommended for studies)', help: 'The tutor receives the book sections linked to the task and teaches only from them. Every student on a task gets the same material.' },
+  { key: 'task_and_search', label: 'Task sections + search', help: 'As above, plus up to 2 more sections found from the words of the student\'s question. More flexible, but students may receive different material.' },
+];
 
 const DEFAULTS: SettingsForm = {
   system_prompt: DEFAULT_SYSTEM_PROMPT,
@@ -19,6 +26,7 @@ const DEFAULTS: SettingsForm = {
   solution_min_minutes: 3,
   solution_requires_reason: true,
   max_followups: 5,
+  curriculum_mode: 'off',
 };
 
 export default function SystemSettingsPage() {
@@ -88,6 +96,19 @@ export default function SystemSettingsPage() {
           <input type="checkbox" checked={form.research_logging_enabled} onChange={(e) => setForm({ ...form, research_logging_enabled: e.target.checked })} />
           Research logging enabled (when off, no interaction events are recorded; plans, code and AI conversations are still saved)
         </label>
+      </section>
+
+      <section className="bg-white border border-slate-200 rounded-xl p-5 mb-5">
+        <h2 className="text-sm font-semibold text-slate-800">Course material (textbook)</h2>
+        <p className="text-xs text-slate-500 mt-1 mb-4">Limits the tutor to the course textbook. Link sections to each task on the Tasks page (Book sections). Tasks without linked sections are not limited.</p>
+        <div className="space-y-2">
+          {CURRICULUM_MODES.map((m) => (
+            <label key={m.key} className="flex items-start gap-2 text-sm text-slate-700 cursor-pointer">
+              <input type="radio" name="curriculum_mode" checked={form.curriculum_mode === m.key} onChange={() => setForm({ ...form, curriculum_mode: m.key })} className="mt-1" />
+              <span><span className="font-medium text-slate-800">{m.label}</span><span className="block text-xs text-slate-500">{m.help}</span></span>
+            </label>
+          ))}
+        </div>
       </section>
 
       <button onClick={() => void save()} disabled={saving} className="flex items-center gap-2 bg-slate-900 text-white px-4 py-2.5 rounded-lg text-sm font-medium disabled:opacity-50"><Save className="w-4 h-4" /> Save configuration</button>

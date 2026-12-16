@@ -105,6 +105,26 @@ check "student cannot change a submitted response"              "$(q "SELECT ans
 check "other students cannot see the response"                  "$(lastval "$(as $STU2 authenticated "SELECT count(*) FROM survey_responses")")" "0"
 check "researcher can read all responses"                       "$(lastval "$(as $RES authenticated "SELECT count(*) FROM survey_responses")")" "1"
 
+# ---- Course material (curriculum sections) ----
+$PA -d $DB -f "$REPO/supabase/manual/curriculum_python_grade11_12.sql" >/dev/null 2>"$TMP/cur.err" || { echo "curriculum SQL failed:"; head -5 "$TMP/cur.err"; }
+check "course material loads (40 sections)"                     "$(q "SELECT count(*) FROM curriculum_sections")" "40"
+$PA -d $DB -f "$REPO/supabase/manual/curriculum_python_grade11_12.sql" >/dev/null 2>&1
+check "course material can be loaded again (no duplicates)"     "$(q "SELECT count(*) FROM curriculum_sections")" "40"
+check "researcher can read course material"                     "$(lastval "$(as $RES authenticated "SELECT count(*) FROM curriculum_sections")")" "40"
+check "student cannot read course material directly"            "$(lastval "$(as $STU authenticated "SELECT count(*) FROM curriculum_sections")")" "0"
+as $RES authenticated "UPDATE curriculum_sections SET content='x' WHERE id='g11-u3-3.9'" >/dev/null
+check "researcher cannot change course material from the app"   "$(q "SELECT content <> 'x' FROM curriculum_sections WHERE id='g11-u3-3.9'")" "t"
+check "search finds the loop section"                           "$(q "SELECT id FROM search_curriculum('how do I use a for loop with range', ARRAY[11], 1)")" "g11-u3-3.9"
+check "search finds dictionaries in Grade 12"                   "$(q "SELECT id FROM search_curriculum('dictionary keys and values', ARRAY[12], 1)")" "g12-u3-3.2.4"
+check "search with only stop words returns nothing"             "$(q "SELECT count(*) FROM search_curriculum('the and of', NULL, 2)" 2>/dev/null)" "0"
+check "students cannot call the search function"                "$(result "$(as $STU authenticated "SELECT * FROM search_curriculum('loop', NULL, 2)")")" "error"
+check "tasks default to no linked sections"                     "$(q "SELECT cardinality(curriculum_section_ids) FROM tasks WHERE id='$TASK'")" "0"
+check "researcher can link sections to a task"                  "$(result "$(as $RES authenticated "UPDATE tasks SET curriculum_section_ids=ARRAY['g11-u3-3.9'] WHERE id='$TASK'")")" "ok"
+as $STU authenticated "UPDATE tasks SET curriculum_section_ids='{}' WHERE id='$TASK'" >/dev/null
+check "student cannot change a task's sections"                 "$(q "SELECT cardinality(curriculum_section_ids) FROM tasks WHERE id='$TASK'")" "1"
+check "course material is off by default"                       "$(q "SELECT curriculum_mode FROM system_settings WHERE id=1")" "off"
+check "only known course-material modes are accepted"           "$(result "$(q "UPDATE system_settings SET curriculum_mode='anything' WHERE id=1" 2>&1)")" "error"
+
 echo; echo "$pass passed, $fail failed"
 $PA -d postgres -c "DROP DATABASE IF EXISTS $DB" 2>/dev/null
 [ $fail = 0 ]

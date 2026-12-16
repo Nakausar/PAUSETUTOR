@@ -66,7 +66,7 @@ Tasks with `tasks.ai_allowed = false` (shown as **No AI**) are completed Plan â†
 
 Before day 4, concept, approach-review and error-explanation requests were all logged as `TARGETED_QUESTION`; use `ai_interactions.category` for those sessions.
 
-The full prompt, response, model, prompt hash and token counts are in `ai_interactions` (written by the server, not the browser). Follow-ups have `parent_interaction_id` and `turn_index`.
+The full prompt, response, model, prompt hash and token counts are in `ai_interactions` (written by the server, not the browser). Follow-ups have `parent_interaction_id` and `turn_index`. `curriculum_section_ids` lists the textbook sections sent to the AI with the request (empty when Course material is off or the task has no linked sections; see [CURRICULUM.md](CURRICULUM.md)).
 
 ## Scrutinise
 
