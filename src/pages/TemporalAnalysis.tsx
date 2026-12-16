@@ -17,14 +17,6 @@ import type { EventLog, Session, AIInteraction, ScrutinyResponse } from '@/lib/t
 
 const AI_LABELS: Record<string, string> = Object.fromEntries(AI_CATEGORIES.map((c) => [c.key, c.label]));
 
-const STEP_LABELS: Record<StepToken, string> = {
-  PLAN: 'Plan created', IND_CODE: 'Independent code', AI_REQ: 'AI request',
-  SCRUTINY: 'Scrutiny', REVISION: 'Code revision', TEST: 'Code test', EVAL: 'Evaluation',
-};
-const STEP_COLORS: Record<StepToken, string> = {
-  PLAN: '#2563EB', IND_CODE: '#16A34A', AI_REQ: '#F59E0B', SCRUTINY: '#8B5CF6',
-  REVISION: '#0EA5E9', TEST: '#EC4899', EVAL: '#DC2626',
-};
 
 interface Filters {
   participantId: string; taskId: string; sessionId: string;
@@ -78,7 +70,6 @@ export default function TemporalAnalysis() {
   const [pathwaysPage, setPathwaysPage] = useState(0);
   const [showRequestDetails, setShowRequestDetails] = useState(false);
   const [showRepeated, setShowRepeated] = useState(false);
-  const [rawTransitions, setRawTransitions] = useState(false);
   const [minEdgeWeight, setMinEdgeWeight] = useState(1);
   const [edgeProbabilityMode, setEdgeProbabilityMode] = useState(false);
   const [showNodeLabels, setShowNodeLabels] = useState(true);
@@ -242,7 +233,7 @@ export default function TemporalAnalysis() {
 
       {!scoped || !computed ? null : (
         <>
-          {tab === 'overview' && <OverviewTab scoped={scoped} computed={computed} onGoTo={(t) => setTab(t)} rawTransitions={rawTransitions} setRawTransitions={setRawTransitions} excludedEventIds={data?.excludedEventIds ?? []} />}
+          {tab === 'overview' && <OverviewTab scoped={scoped} onGoTo={(t) => setTab(t)} />}
           {tab === 'pathways' && <PathwaysTab scoped={scoped} computed={computed} tasks={tasks} selectedSession={selectedSession} setSelectedSession={setSelectedSession} page={pathwaysPage} setPage={setPathwaysPage} filters={filters} clickAiOption={clickAiOption} />}
           {tab === 'ai' && <AiBehaviourTab scoped={scoped} computed={computed} showRequestDetails={showRequestDetails} setShowRequestDetails={setShowRequestDetails} showRepeated={showRepeated} setShowRepeated={setShowRepeated} clickAiOption={clickAiOption} activeOption={filters.aiOption} />}
           {tab === 'networks' && <NetworksTab scoped={scoped} computed={computed} netSource={netSource} setNetSource={setNetSource} minEdgeWeight={minEdgeWeight} setMinEdgeWeight={setMinEdgeWeight} edgeProbabilityMode={edgeProbabilityMode} setEdgeProbabilityMode={setEdgeProbabilityMode} showNodeLabels={showNodeLabels} setShowNodeLabels={setShowNodeLabels} aiNetOption={aiNetOption} setAiNetOption={setAiNetOption} netSelection={netSelection} setNetSelection={setNetSelection} />}        </>
@@ -253,20 +244,9 @@ export default function TemporalAnalysis() {
 
 /* ================= Overview ================= */
 
-function OverviewTab({ scoped, computed, onGoTo, rawTransitions, setRawTransitions, excludedEventIds }: { scoped: Scoped; computed: Computed; onGoTo: (t: TabKey) => void; rawTransitions: boolean; setRawTransitions: (v: boolean) => void; excludedEventIds: string[] }) {
+function OverviewTab({ scoped, onGoTo }: { scoped: Scoped; onGoTo: (t: TabKey) => void }) {
   const completed = scoped.sessions.filter((s) => s.status === 'completed').length;
   const participantCount = new Set(scoped.sessions.map((s) => s.participant_id)).size;
-  const activityCounts = new Map<string, number>();
-  for (const e of scoped.events) {
-    const u = classifyEvent(e);
-    if (u) activityCounts.set(u, (activityCounts.get(u) ?? 0) + 1);
-  }
-  activityCounts.set('AI_REQ', (activityCounts.get('AI_REQ') ?? 0) + scoped.interactions.length);
-  activityCounts.set('SCRUTINY', (activityCounts.get('SCRUTINY') ?? 0) + scoped.scrutiny.filter((s) => !scoped.events.some((e) => classifyEvent(e) === 'SCRUTINY' && e.session_id === s.session_id && e.timestamp === s.created_at)).length);
-  const activityData = Array.from(activityCounts.entries()).map(([k, n]) => ({ name: STEP_LABELS[k as StepToken] ?? k, count: n, color: STEP_COLORS[k as StepToken] ?? '#64748B' })).filter((d) => d.count > 0).sort((a, b) => b.count - a.count);
-  const activeMatrix = rawTransitions ? computed.rawTransitionMatrix : computed.transitions;
-  const topTransitions = activeMatrix.phases.flatMap((a, i) => activeMatrix.phases.map((b, j) => ({ label: `${PHASE_DISPLAY[a] ?? a} → ${PHASE_DISPLAY[b] ?? b}`, count: activeMatrix.counts[i][j], color: PHASE_COLORS[a] ?? '#64748B' })))
-    .filter((t) => t.count > 0).sort((a, b) => b.count - a.count).slice(0, 8);
 
   return (
     <div className="space-y-4">
@@ -277,10 +257,6 @@ function OverviewTab({ scoped, computed, onGoTo, rawTransitions, setRawTransitio
         <MetricCard label="Recorded events" value={String(scoped.events.length)} />
         <MetricCard label="AI requests" value={String(scoped.interactions.length)} />
       </div>
-     
-      {!rawTransitions && computed.rawTransitionMatrix.counts.some((row) => row.some((c) => c > 0)) && (
-        <p className="text-[11px] text-slate-400 -mt-2">Historical archived Edit events ({computed.rawTransitionMatrix.phases.includes('edit') ? 'present' : 'none'}) remain visible in raw exports and the historical raw view; they are folded into Scrutinise in this five-phase summary.</p>
-      )}
       <div className="flex flex-wrap gap-3">
         <button onClick={() => onGoTo('pathways')} className="text-sm text-blue-600 hover:text-blue-800 underline">Explore learning pathways →</button>
         <button onClick={() => onGoTo('networks')} className="text-sm text-blue-600 hover:text-blue-800 underline">Open network visualisations →</button>
@@ -663,101 +639,6 @@ function SessionDetail({ session, events, interactions, scrutiny, durations, int
   );
 }
 
-function ExportCard({ label, desc, onClick }: { label: string; desc: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="text-left border border-slate-200 rounded-lg p-3.5 hover:border-blue-300 transition-colors">
-      <div className="flex items-center gap-2 text-sm font-medium text-slate-900"><Download className="w-3.5 h-3.5 text-slate-400" /> {label}</div>
-      <div className="text-xs text-slate-500 mt-1 leading-5">{desc}</div>
-    </button>
-  );
-}
-
-/* ---------------- CSV row builders ---------------- */
-
-function toRawEventRow(e: EventLog) {
-  return {
-    event_id: e.id, participant_id: e.participant_id, task_id: e.task_id, session_id: e.session_id,
-    timestamp: e.timestamp, pause_phase: e.pause_phase, event_type: e.event_type,
-    event_description: e.event_description, code_snapshot_id: e.code_snapshot_id, ai_interaction_id: e.ai_interaction_id,
-  };
-}
-
-function exportSequences(scoped: Scoped, eventsBySession: Map<string, EventLog[]>) {
-  const rows: Record<string, unknown>[] = [];
-  for (const s of scoped.sessions) {
-    buildPhaseSequence(eventsBySession.get(s.id) ?? [], s.completed_at).forEach((st, idx) => {
-      rows.push({ session_id: s.id, participant_id: s.participant_id, task_id: s.task_id, step_index: idx + 1, phase: st.phase, step_start: st.fromTs, step_end: st.toTs, event_count: st.eventCount });
-    });
-  }
-  return rows;
-}
-
-function exportAiSelections(scoped: Scoped) {
-  return scoped.interactions.map((i) => {
-    const sc = scoped.scrutiny.filter((s) => s.ai_interaction_id === i.id).sort((a, b) => a.created_at.localeCompare(b.created_at))[0] ?? null;
-    return {
-      interaction_id: i.id, session_id: i.session_id, participant_id: i.participant_id,
-      option_id: i.category, option_label: AI_LABELS[i.category] ?? i.category,
-      requested_at: i.created_at, prompt: i.prompt, full_solution_requested: i.full_solution_requested,
-      scrutinised: sc ? 'yes' : 'no', scrutiny_at: sc?.created_at ?? '',
-      seconds_to_scrutiny: sc ? Math.round((new Date(sc.created_at).getTime() - new Date(i.created_at).getTime()) / 1000) : '',
-    };
-  });
-}
-
-function exportDurations(sessions: Session[], durations: Map<string, SessionDurations>) {
-  const rows: Record<string, unknown>[] = [];
-  for (const s of sessions) {
-    const d = durations.get(s.id);
-    if (!d) continue;
-    rows.push({
-      session_id: s.id, participant_id: s.participant_id, phase: 'TOTAL',
-      observed_ms: d.observedMs ?? '', active_ms: d.activeMs,
-      max_inactivity_gap_ms: d.maxGapMs ?? '', interrupted: d.interrupted,
-      note: d.interrupted ? 'observed span includes inactivity gap(s) exceeding the 5 min cap — not continuous engagement' : '',
-    });
-    for (const [phase, v] of Object.entries(d.perPhase)) rows.push({ session_id: s.id, participant_id: s.participant_id, phase, observed_ms: v.observedMs, active_ms: v.activeMs });
-  }
-  return rows;
-}
-
-function exportParticipantSummaries(scoped: Scoped, computed: Computed) {
-  const byP = new Map<string, Record<string, number | string>>();
-  for (const s of scoped.sessions) {
-    const p = s.participant_id;
-    if (!byP.has(p)) byP.set(p, { participant_id: p, session_count: 0, ai_requests: 0, scrutiny_cycles: 0, observed_ms: 0, active_ms: 0 });
-    const row = byP.get(p)!;
-    row.session_count = (row.session_count as number) + 1;
-    row.ai_requests = (row.ai_requests as number) + scoped.interactions.filter((i) => i.session_id === s.id).length;
-    row.scrutiny_cycles = (row.scrutiny_cycles as number) + scoped.scrutiny.filter((sc) => sc.session_id === s.id).length;
-    const d = computed.durations.get(s.id);
-    if (d) { row.observed_ms = (row.observed_ms as number) + (d.observedMs ?? 0); row.active_ms = (row.active_ms as number) + d.activeMs; }
-  }
-  return Array.from(byP.values());
-}
-
-function exportGradesLinked(scoped: Scoped, computed: Computed) {
-  return scoped.sessions.map((s) => {
-    const iv = computed.intervals.get(s.id);
-    const d = computed.durations.get(s.id);
-    const mark = scoped.approved.get(s.id);
-    return {
-      session_id: s.id, participant_id: s.participant_id, task_id: s.task_id,
-      approved_mark: mark ?? '', grade_band: mark !== undefined ? gradeBandFor(mark) : '',
-      ai_request_count: iv?.aiRequestCount ?? 0, scrutiny_cycles: iv?.scrutinyCycles ?? 0,
-      minutes_first_code_to_first_ai: iv?.firstCodeToFirstAiMs != null ? (iv.firstCodeToFirstAiMs / 60000).toFixed(2) : '',
-      observed_minutes: d?.observedMs != null ? (d.observedMs / 60000).toFixed(2) : '',
-      active_minutes: d ? (d.activeMs / 60000).toFixed(2) : '',
-    };
-  });
-}
-
-function gradeBandFor(mark: number): string {
-  if (mark < 50) return '0–49';
-  if (mark < 70) return '50–69';
-  if (mark < 85) return '70–84';
-  return '85–100';
-}
 
 interface Scoped { sessions: Session[]; events: EventLog[]; interactions: AIInteraction[]; scrutiny: ScrutinyResponse[]; approved: Map<string, number> }
 interface Computed {
