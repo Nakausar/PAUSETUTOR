@@ -19,6 +19,7 @@ Researchers create tasks with visible and hidden tests, assign them, review sess
 * [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Supabase, secrets, hosting, launch checklist
 * [docs/EVENT_CODEBOOK.md](docs/EVENT_CODEBOOK.md): every logged event and metadata field, paste-provenance rules, R example
 * [docs/DATA_COLLECTED.md](docs/DATA_COLLECTED.md): plain-language summary for ethics and consent forms
+* [docs/CURRICULUM.md](docs/CURRICULUM.md): limiting the AI tutor to the course textbook (Grade 11–12 Python chapters)
 
 ## Architecture
 
@@ -52,6 +53,7 @@ Key source files:
 | `src/lib/tnaCodebook.ts`, `src/lib/exporter.ts` | TNA action codebook and data exports |
 | `src/lib/temporal/` | In-app temporal and transition analysis |
 | `supabase/functions/ai-tutor/prompts.ts` | Recommended tutor prompt and per-category instructions |
+| `supabase/functions/ai-tutor/curriculum.ts`, `supabase/curriculum/` | Course material (textbook sections) sent to the tutor |
 | `supabase/migrations/` | Database schema, in date order |
 
 ## Local development

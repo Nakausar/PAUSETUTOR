@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Check, FlaskConical, Plus, Save, UserPlus, X } from 'lucide-react';
+import { BookOpen, Check, FlaskConical, Plus, Save, UserPlus, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/lib/auth';
 import TestCaseManager from '@/components/TestCaseManager';
+import CurriculumPicker from '@/components/CurriculumPicker';
 import type { Task } from '@/lib/types';
 
 interface StudentParticipant {
@@ -35,6 +36,7 @@ export default function TaskManagement() {
   const [savingAssignment, setSavingAssignment] = useState(false);
   const [message, setMessage] = useState('');
   const [testsTask, setTestsTask] = useState<Task | null>(null);
+  const [curriculumTask, setCurriculumTask] = useState<Task | null>(null);
 
   useEffect(() => {
     void loadTasks();
@@ -204,7 +206,7 @@ export default function TaskManagement() {
                 <p className="text-sm text-slate-500 mt-1">{task.problem_description}</p>
               </div>
               <div className="flex items-center justify-between sm:flex-col sm:items-end sm:justify-between gap-3 shrink-0">
-                <span className="text-xs text-slate-500 uppercase flex items-center gap-2">{task.language} · {task.difficulty} · {(task.test_cases ?? []).length} visible test(s){task.ai_allowed === false && <span className="normal-case px-2 py-0.5 rounded-full bg-slate-900 text-white font-medium">No AI</span>}</span>
+                <span className="text-xs text-slate-500 uppercase flex items-center gap-2">{task.language} · {task.difficulty} · {(task.test_cases ?? []).length} visible test(s){task.ai_allowed === false && <span className="normal-case px-2 py-0.5 rounded-full bg-slate-900 text-white font-medium">No AI</span>}{task.ai_allowed !== false && <span className={`normal-case px-2 py-0.5 rounded-full font-medium ${(task.curriculum_section_ids ?? []).length ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>{(task.curriculum_section_ids ?? []).length ? `${(task.curriculum_section_ids ?? []).length} book section(s)` : 'No book sections'}</span>}</span>
                 <div className="flex gap-2">
                 <button
                   onClick={() => void toggleAi(task)}
@@ -213,6 +215,14 @@ export default function TaskManagement() {
                   className="flex items-center gap-2 border border-slate-300 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors"
                 >
                   {task.ai_allowed === false ? 'AI: off' : 'AI: on'}
+                </button>
+                <button
+                  onClick={() => setCurriculumTask(task)}
+                  disabled={task.ai_allowed === false}
+                  title="Choose the textbook sections the AI tutor may teach from for this task"
+                  className="flex items-center gap-2 border border-slate-300 text-slate-700 px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors disabled:opacity-40"
+                >
+                  <BookOpen className="w-4 h-4" /> Book sections
                 </button>
                 <button
                   onClick={() => setTestsTask(task)}
@@ -235,6 +245,14 @@ export default function TaskManagement() {
 
       {testsTask && (
         <TestCaseManager task={testsTask} onClose={() => setTestsTask(null)} onSaved={() => void loadTasks()} />
+      )}
+
+      {curriculumTask && (
+        <CurriculumPicker
+          task={curriculumTask}
+          onClose={() => setCurriculumTask(null)}
+          onSaved={() => { setMessage(`"${curriculumTask.title}": book sections saved.`); void loadTasks(); }}
+        />
       )}
 
       {assignmentTask && (
